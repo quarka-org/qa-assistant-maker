@@ -101,9 +101,13 @@
    | `2.24.0` | ★β3 から＝`date_range` 欄の **`compare`**（選んだ期間に付いてくる比較期間）を書く／**`<key>_compare_*`** を宣言する（MUST 9） |
    | `2.25.0` | ★β3 から＝表の列の **`type_options.signed`**・**`tables.<name>.rows`**・グラフの **`series[].dashed`**（MUST 10） |
    | `2.26.0` | ★次の版から＝見せる系の step の **`"report": true`**・**`charts.<name>.report_table`**（レポートの書き出し・下の ⚠️。**`false` でも要る**） |
+   | `2.27.0` | ★次の版から＝`text` / `url` / `textarea` 欄の `default` に翻訳 **`t:`** かテンプレート **`{$var}`** を書く（古い製品では「t:…」「{$var}」の文字がそのまま入力欄に出る） |
+   | `2.29.0` | ★次の版から＝表の列の型 **`replay`**（その行の訪問のセッションリプレイを開くボタン・下の ⚠️） |
 
    **宣言する版は1つ**＝使った書き方のうち**いちばん高い版**を書けば、それより下の要求もまとめて満たす（例＝次の版の書き方を `signed` まで使うなら `"min_core_version": "2.21.0"`）。
-   **★この表の「次の版から」「β3 から」の書き方（2.16.0〜2.25.0）は、QA Assistants 5.3.1.0 β3（仕様 2.25.0）にすべて入っている。** **2.26.0 は β3 の次の版から**（β3 には入っていない）。手元の製品で使えるのは、製品 ZIP の `qahm-const.php` の `QAHM_ASSISTANT_SPEC_VERSION` 以下の行だけ。
+   **★この表の「次の版から」「β3 から」の書き方（2.16.0〜2.25.0）は、QA Assistants 5.3.1.0 β3（仕様 2.25.0）にすべて入っている。** **2.26.0 は β3 の次の版から**（β3 には入っていない）。**2.27.0・2.29.0 もその先の版から。** 手元の製品で使えるのは、製品 ZIP の `qahm-const.php` の `QAHM_ASSISTANT_SPEC_VERSION` 以下の行だけ。
+   ⚠️ **列の型 `replay`（2.29.0）は、同じ行のどの値を使うかを `type_options` に名前で書く**＝`{ "key": "replay", "label": "再生", "type": "replay", "type_options": { "reader_id": "reader_id", "access_time": "access_time", "pv": "pv", "raw_e": "is_raw_e" } }`。`reader_id`・`access_time`（そのページビューの UNIX 秒＝`allpv.access_time`）・`pv`（セッションの何ページ目か）は必須、`raw_e`（`allpv.is_raw_e`）は任意＝指すと、記録の無い行（0）にはボタンが出ない。指す値は `keep` で取っておけば列に宣言しなくてよい。**`access_time` と `pv` は同じページビューの組で渡す**（崩すと別のページが開く）＝1 行＝1 セッションにまとめる表は、`group_by` の `agg` を `"access_time": "min"`・`"pv": "min"`（`"is_raw_e": "first"`）にしてセッションの 1 ページ目を指す（`first` は並び順しだいでずれる）。ボタンは並べ替え・絞り込み・CSV／JSON の書き出しには出ず、押しても `row_action` の行の選択は動かない。
+   ※ **2.28.0 は書き方を増やしていない**＝`date` / `datetime` の列が UNIX 秒（`allpv.access_time` など）を受けたら、サイトの時計で日時に整形して出す（それより古い製品では数のまま）。検証は宣言を求めない＝整形を当てにするなら自分で `"min_core_version": "2.28.0"` 以上を書く。秒のまま見せたい列は `integer` にする。
 
    **検証が厳しくなっただけの版（`min_core_version` には書かない）**＝次の 2 つは書き方を増やしていない（β3 の次の版から・β3＝2.25.0 には入っていない）。**製品 ZIP の `QAHM_ASSISTANT_SPEC_VERSION` がこの版以上なら、ラッパーが次の形を INVALID にする**（宣言は要らない。書くと、それより古い製品で動かなくなるだけ）:
 
