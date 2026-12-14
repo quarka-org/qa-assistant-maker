@@ -9,7 +9,6 @@
     "analyzing": "{$period_start} 〜 {$period_end} の入口ページを集計しています…",
     "result_head": "集計できました。まずサイト全体の状況です。",
     "table_intro": "入口ページごとの直帰率です。**赤い行**から見てください。\n行をクリックすると、そのページの見立てと打ち手を出します。",
-    "pick_row": "気になる行をクリックするか、条件を変えてやり直せます。",
     "detail_head": "**{$selected_title}** を見ています。\nURL: [{$selected_url}]({$selected_url})",
     "next": "続けてどうしますか？",
     "no_data": "この期間には訪問のデータがありませんでした。\n別の期間を選んでみてください。",

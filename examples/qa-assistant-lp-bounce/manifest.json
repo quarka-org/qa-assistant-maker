@@ -210,6 +210,7 @@
     ],
 
     "report_body": [
+      { "chart": "bounce_chart" },
       { "message": "t:msg.table_intro" },
       { "table": "lp_table",
         "row_action": {
@@ -224,12 +225,6 @@
             "selected_share": "$row.session_share"
           }
         }
-      },
-      { "chart": "bounce_chart" },
-      { "message": "t:msg.pick_row" },
-      { "choices": [
-          { "label": "t:btn.redo", "goto": "start", "clear": true }
-        ]
       }
     ],
 
