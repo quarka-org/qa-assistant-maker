@@ -69,7 +69,7 @@ qa-assistant-maker/
 ├── AGENTS.md              AI 向け指示書（間違えると壊れる規則＋どこを読むか、だけ）
 ├── CLAUDE.md              上の1行だけの読み込み用（Claude Code はこれを見る）
 ├── guide.html             人間向け使い方ページ
-├── validate.php           検証ラッパー（製品のコードに入っている検証エンジンを呼ぶだけの glue＝構造・参照の整合・翻訳・パッケージ構成の4検査を全部呼ぶ）
+├── validate.php           検証ラッパー（製品のコードに入っている検証エンジンを呼ぶだけの glue＝構造・参照の整合・翻訳・パッケージ構成・ZIP を入れるときの確かめを全部呼ぶ）
 ├── assets/
 │   └── default-icon.png   デフォルトアイコン
 └── examples/              動く見本6本（qa-assistant-sample / qa-assistant-form-sample / qa-assistant-hitokoto / qa-assistant-lp-bounce / qa-assistant-monthly-compare / qa-assistant-report-sample）
@@ -91,7 +91,7 @@ qa-assistant-maker/
 
 ## 前に作ったアシスタントが入らないとき
 
-ZIP のアップロードが「Update URI header」という英語の文で止まったら、アシスタントの PHP のヘッダーに `Update URI` の行がありません。新しい製品では、この行が無いアシスタントは入れられません（すでに入っている物は、そのまま動きます）。AI に次のように頼むと直ります。
+ZIP のアップロードが「Update URI」と書かれた文で止まったら、アシスタントの PHP のヘッダーに `Update URI` の行がありません。新しい製品では、この行が無いアシスタントは入れられません（すでに入っている物は、そのまま動きます）。AI に次のように頼むと直ります。
 
 ```
 このアシスタントの PHP のヘッダーに、Update URI の行を足してください。値は https://example.com/（アシスタントのフォルダ名） にしてください。Version は manifest.json の version と同じ値にそろえてください。名前は変えないでください。

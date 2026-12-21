@@ -283,7 +283,7 @@
 18. **PHP のヘッダーに `Update URI` の行を必ず書き、`Version` を manifest の `version` と同じ値にする**（ひな形は「3. 作るもの」）。
     - **値は `https://example.com/{アシスタントの名前}`**（例 `https://example.com/qa-assistant-monthly-report-7k2m9x`）。「どこからも自動で更新しない」という印で、そのアドレスにページは要らない。ユーザーに聞かなくてよい。更新を配る場所を自分で持っている人だけ、その `https://` のアドレスにする。`false`・空・`http://`・`wordpress.org` は使えない。
     - **無いと、新しい製品では ZIP のアップロードが途中で止まる**（`Version` が manifest と違うときも同じ）。該当するのは、製品 ZIP に `class-qahm-assistant-guard.php` がある製品（条件の正本もこのファイル）。無い製品では、この行があっても動きは変わらない。
-    - ⚠️ **`validate.php` はこの2つを見ない＝抜けていても VALID が出る。** 書いた後に自分で確かめる。
+    - 検証では、確かめを持つ製品の ZIP を渡すと `INVALID`（`install:` の行）、持たない製品の ZIP では `VALID` のまま `!` の注意が出る。**`!` の注意が出たときも直す**（渡す相手の製品が新しいと入らない）。
     - **渡されたアシスタントを直すときも、行が無ければ足す**（名前は変えない＝MUST 12）。中身を直して版を上げるときは、`Version` と manifest の `version` を両方上げる。
 
 ---
