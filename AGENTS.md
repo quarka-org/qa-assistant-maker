@@ -280,6 +280,11 @@
     ⚠️ **翻訳文の中の `{$var}` が実在する変数かは検査されない**（manifest に直接書いたテンプレートは `E_REF_VAR_UNDEFINED` で止まる）。**画面に出る文はほぼ全部 `t:` 参照なので、変数名のタイポは自分で確かめる**（runtime は console に警告を出し、画面はその部分が空になる）。
 16. **`goto` の飛び先が実在するシーンか、検証で確かめる。** 検証器が `E_REF_SCENE` で止める（`did you mean` 付き）。古い製品 ZIP（ラッパーが「古い世代」と表示）では見ていないので、そのときだけ自分で確認する。
 17. **`icon.png` を同梱する**（用意が無ければ `assets/default-icon.png` をコピー）。無いと管理画面でアイコンが欠ける。
+18. **PHP のヘッダーに `Update URI` の行を必ず書き、`Version` を manifest の `version` と同じ値にする**（ひな形は「3. 作るもの」）。
+    - **値は `https://example.com/{アシスタントの名前}`**（例 `https://example.com/qa-assistant-monthly-report-7k2m9x`）。「どこからも自動で更新しない」という印で、そのアドレスにページは要らない。ユーザーに聞かなくてよい。更新を配る場所を自分で持っている人だけ、その `https://` のアドレスにする。`false`・空・`http://`・`wordpress.org` は使えない。
+    - **無いと、新しい製品では ZIP のアップロードが途中で止まる**（`Version` が manifest と違うときも同じ）。該当するのは、製品 ZIP に `class-qahm-assistant-guard.php` がある製品（条件の正本もこのファイル）。無い製品では、この行があっても動きは変わらない。
+    - ⚠️ **`validate.php` はこの2つを見ない＝抜けていても VALID が出る。** 書いた後に自分で確かめる。
+    - **渡されたアシスタントを直すときも、行が無ければ足す**（名前は変えない＝MUST 12）。中身を直して版を上げるときは、`Version` と manifest の `version` を両方上げる。
 
 ---
 
@@ -291,6 +296,23 @@ qa-assistant-{name}-{rand}/              名前の付け方は MUST 12
 ├── lang/ja.json  lang/en.json          翻訳（両方必須）
 ├── qa-assistant-{name}-{rand}.php      WordPress プラグインヘッダー
 └── icon.png                            アイコン
+```
+
+PHP の中身は次の形だけ（ヘッダーのコメント1つと `defined` の1行。処理は書かない）：
+
+```php
+<?php
+/**
+ * Plugin Name: （画面に出る名前）
+ * Description: （何をするか1行）
+ * Version: 1.0.0.0
+ * Update URI: https://example.com/qa-assistant-{name}-{rand}
+ * Author: （作った人の名前）
+ * Text Domain: qa-assistant-{name}-{rand}
+ * License: GPL-2.0-or-later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ */
+defined( 'ABSPATH' ) || exit;
 ```
 
 進め方＝**要望を聞く（質問攻めにしない）→ 構成を一度だけ確認する → 生成 → 検証 → VALID を見せて完了**。
