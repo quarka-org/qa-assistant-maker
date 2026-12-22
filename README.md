@@ -11,10 +11,12 @@ QA Assistants / QA ZERO 用のアシスタントプラグインを **AI で生�
 | もの | 用途 | 補足 |
 |------|------|------|
 | **AI** | アシスタントを書く・検証を回す | 2種類のどちらでも作れます。**フォルダの中で動かせる AI**＝AI 自身が Maker のフォルダを開いて読み、検証コマンドを打つ（Claude Code など。PC 上でも Web 上でも構いません）。**フォルダを ZIP で渡す AI**＝AI がフォルダを見られないので、チャットに ZIP を添付する（ChatGPT など）。動作確認済みは Claude Code と ChatGPT（有料版）。無料版のチャット AI は対象外です（確認しているのは有料版だけです） |
-| **製品のコード** | AI が読む正本。検証もこの中の検証エンジンで動きます | **サイトに入れてある版と同じもの**を使います。配布 ZIP を展開したフォルダ（`qa-heatmap-analytics/` か `qa-zero/`）、または自分のサイトに入れてあるプラグインのフォルダのコピー。QA ZERO for WP も `qa-heatmap-analytics/` のフォルダです |
+| **製品のコード** | AI が読む正本。検証もこの中の検証エンジンで動きます | **サイトに入れてある版と同じもの**を使います。配布 ZIP を展開したフォルダ（`qa-heatmap-analytics/` か `qa-zero/`）、または自分のサイトに入れてあるプラグインのフォルダのコピー |
 | **PHP 7.4 以上** | 検証コマンド `validate.php` を動かす | **AI が検証コマンドを打つ場所に要ります**。手元の PC で AI を動かすなら PC に。Web 上の AI（Claude Code の Web 版や ChatGPT）なら AI 側にあるので、手元には不要 |
 
-**動作確認した製品の版**＝この Maker（next）は **QA ZERO 3.4 系のアーリーアクセス版**・**QA ZERO for WP 6.0 系** で確認しています。製品の版が変わったときは、`AGENTS.md` の中の「QA ZERO 3.3.0.0 から」「QA ZERO 3.4 系のアーリーアクセス版から」などの注記を確認してください。
+**動作確認した製品の版**＝この Maker（main）は **QA ZERO 3.3.0.0**・**QA Assistants 5.3.0.3** で確認しています（2026-12）。製品の版が変わったときは、`AGENTS.md` の中の「QA ZERO 3.3.0.0 から」などの注記を確認してください。
+
+WordPress.org の **QA Assistants 5.3.0.3** では、見本の `qa-assistant-monthly-compare` と `qa-assistant-report-sample` は使えません（検証で INVALID になります）。`AGENTS.md` の版の表で 2.16.0 より上の書き方も同じです。使える書き方は、製品のコードの `qahm-const.php` にある `QAHM_ASSISTANT_SPEC_VERSION` の版までです。
 
 ## 使い方
 
