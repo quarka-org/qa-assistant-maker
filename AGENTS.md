@@ -7,6 +7,7 @@
 ## 0. 正本（これを最初に頭に入れる）
 
 - **正本は製品のコードである。** 一緒に渡された **展開済みの製品 ZIP**（`qa-heatmap-analytics/` または `qa-zero/`）が唯一の真実。
+- **QA ZERO for WP も `qa-heatmap-analytics/` のフォルダ**（QA Assistants と同じ名前）。
 - **説明文よりコードを信じる。** このファイルの記述とコードが食い違ったら、**コードが正しい**。食い違いを見つけたら、直さずに**報告**する（このファイルは人が直す）。
 - **写しは一つも無い。** schema も検証器も QAL の文法も、すべて**製品 ZIP の中の実物**を読む。だから「古い写しを読んで間違える」ことが構造的に起きない。
 - 以下、パスは**すべて製品 ZIP の展開先からの相対パス**。
@@ -20,12 +21,12 @@
    - `qa-assistant-form-sample`＝入力・設定だけの型
    - `qa-assistant-hitokoto`＝**データ源ゼロの最小形**（ボタン1つで一言。どの環境でも動く）
    - `qa-assistant-lp-bounce`＝**最大形**（`data_sources` 2本＝サイト全体〔`keep: []`〕＋ページ別／`scorecard`／`table` の `color_thresholds` と **`row_action`**（行クリックで詳細へ）／`tally`／`if` の `all`・`else`）
-   - `qa-assistant-monthly-compare`＝**期間の比較の型**（★β3 から＝期間欄の `compare` で比較期間を受け取り、同じクエリを2回取って「今・前・差」を `rows` の表と scorecard に出す。差の列は `signed`。`min_core_version` 2.25.0）
-   - `qa-assistant-report-sample`＝**レポートの型**（★次の版から＝見せる部品に `"report": true` を付け、結果を「レポートを保存」でレポートだけの HTML に書き出す。概要の数字カード → 期間比較の表 → グラフ2種 → 気づき → 改善案。取り直しは「最初に戻る」〔`clear: true`〕。`min_core_version` 2.26.0）
+   - `qa-assistant-monthly-compare`＝**期間の比較の型**（★QA ZERO 3.3.0.0 から＝期間欄の `compare` で比較期間を受け取り、同じクエリを2回取って「今・前・差」を `rows` の表と scorecard に出す。差の列は `signed`。`min_core_version` 2.25.0）
+   - `qa-assistant-report-sample`＝**レポートの型**（★QA ZERO 3.3.0.0 から＝見せる部品に `"report": true` を付け、結果を「レポートを保存」でレポートだけの HTML に書き出す。概要の数字カード → 期間比較の表 → グラフ2種 → 気づき → 改善案。取り直しは「最初に戻る」〔`clear: true`〕。`min_core_version` 2.26.0）
    ⚠️ **見本は「動く見本」であって「正しい指標の見本」ではない**（MUST 3・4 を必ず読む）。
 2. **構造（何が書けるか）** — `assistant-schema/manifest.schema.json` → `assistant-schema/definitions/*.json`。
    **schema に無い書き方は存在しない**（runtime に実装があっても、schema が許さないなら使えない）。
-   **★唯一の例外＝テンプレート文字列の中の書式指定子（`{$var|round:1}` 等）。** これは schema が見ない層なので、**使えるものの一覧は `assistant-schema/vocab-ledger.json` の `format_specifiers`**（`min_core_version` つき）＝**使う前にここを見る**（`integer` / `float` / `percentage` / `duration` / `round` / `before` / `after`。**★次の版から `weekday`（仕様 2.18.0）・`signed`（仕様 2.21.0）が加わる**＝製品 ZIP の台帳に無いものは、その版では使えない）。
+   **★唯一の例外＝テンプレート文字列の中の書式指定子（`{$var|round:1}` 等）。** これは schema が見ない層なので、**使えるものの一覧は `assistant-schema/vocab-ledger.json` の `format_specifiers`**（`min_core_version` つき）＝**使う前にここを見る**（`integer` / `float` / `percentage` / `duration` / `round` / `before` / `after`。**★QA ZERO 3.3.0.0 から `weekday`（仕様 2.18.0）・`signed`（仕様 2.21.0）が加わる**＝製品 ZIP の台帳に無いものは、その版では使えない）。
 3. **データの材料（何が取れるか）** — `yaml/materials-manifest.php`。
    フィールド名・型・**そのフィールドの本当の意味（`search_hint` の `note`）**を実物から取る。**推測で書かない。**
    **絞り込み可否（QAL の `filter` に書ける列）は materials-manifest には書かれていない。** 正本は **`yaml/qal-validation-2026-05-11.php` の `filter` の description（「Supported fields depend on material type」＝材料ごとの対象列の列挙）**。`note` に出てくる **`post_filter` は内部の実行方式の呼び名であって manifest に書ける語彙ではない**（「遅い」という性能の注記）。
@@ -72,8 +73,9 @@
    php validate.php <展開した製品ZIPのパス> <作ったディレクトリ>
    ```
    `E_SCHEMA_*` / `E_REF_*` / `E_PKG_*` が 0 件で `VALID` と出るまで直す。**検証を通さずに「できました」と言わない。**
-   検証が見るもの＝①manifest の**構造**（`E_SCHEMA_*`）②**参照の整合**（`E_REF_*`＝goto の飛び先・未宣言の変数・データ源/表/グラフの参照・計算式の文法・テンプレートの書き間違い・新しい書き方に要る `min_core_version`・★次の版から＝読まずに既存の列を上書きする行の変換と、値が必ず消える変数名の衝突＝MUST 2 の下の表）③**翻訳**（`lang/*.json` の `t:` キー欠落・翻訳文の中のテンプレート）④**パッケージ構成**（`E_PKG_*`＝許可外のファイル・スタブ PHP の形・アイコン）。
-   **★次の版から `E_PKG_UNSCANNED` が増える**＝**検証が中を見なかった場所にファイルがあれば、その件数を報告する**（対象は `.git/` のみ。`".git/" contains N file(s) that were not inspected …`）。**中身は見ない＝「あることだけ言う」**（黙って見ないのをやめた、という趣旨）。⇒ **配るものに `.git/` を入れない。** `.DS_Store` / `Thumbs.db` / `.gitkeep` は従来どおり黙って無視される。**自分の版で出るかは、製品 ZIP の `class-qahm-assistant-schema-validator.php` に `E_PKG_UNSCANNED` が在るかで判る。**
+   検証が見るもの＝①manifest の**構造**（`E_SCHEMA_*`）②**参照の整合**（`E_REF_*`＝goto の飛び先・未宣言の変数・データ源/表/グラフの参照・計算式の文法・テンプレートの書き間違い・新しい書き方に要る `min_core_version`・★QA ZERO 3.3.0.0 から＝読まずに既存の列を上書きする行の変換と、値が必ず消える変数名の衝突＝MUST 2 の下の表）③**翻訳**（`lang/*.json` の `t:` キー欠落・翻訳文の中のテンプレート）④**パッケージ構成**（`E_PKG_*`＝許可外のファイル・スタブ PHP の形・アイコン）。
+   **製品の検証器の注意（`W_REF_*`＝例 `W_REF_VAR_NEVER_SET`）は `!` の行で出る**＝VALID／INVALID は変わらない。中身を読み、意図した形でなければ直す。
+   **★QA ZERO 3.3.0.0・QA Assistants 5.3.0.3 では `E_PKG_UNSCANNED` がある**＝**検証が中を見なかった場所にファイルがあれば、その件数を報告する**（対象は `.git/` のみ。`".git/" contains N file(s) that were not inspected …`）。**中身は見ない＝「あることだけ言う」**（黙って見ないのをやめた、という趣旨）。⇒ **配るものに `.git/` を入れない。** **ZIP を入れるときの確かめを持つ製品では、決まった 5 種類のほかのファイルがあると止まる**（`<名前>.php`・`manifest.json`・`icon.png`・`lang/xx.json`＝英小文字 2 字の言語。`.DS_Store`・`Thumbs.db`・`.gitkeep`・`readme.txt`・空の `lang/` も止まる＝MUST 18）。**自分の版で出るかは、製品 ZIP の `class-qahm-assistant-schema-validator.php` に `E_PKG_UNSCANNED` が在るかで判る。**
    ⚠️ **VALID は「壊れていない」であって「正しい」ではない。** **QAL の中身（材料名・列名・集計の意味）は検証されない。** そこは自分で確かめる（MUST 3〜11）。
    ※ ラッパーが `検証エンジンが壊れています` と言ったら、製品 ZIP を展開し直す。その状態の判定は信用しない。
    ※ ラッパーが `古い世代です` と表示したら、その製品 ZIP は②〜④を持たない＝構造だけの判定。goto の飛び先・変数・翻訳キーは自分で確かめる（MUST 15・16）。
@@ -90,35 +92,42 @@
    | `2.12.0` | `transform` の `extract_host` |
    | `2.13.0` | **`if` の器の拡張＝`all` / `else` / `then.set` / `is: "in"`** |
    | `2.14.0` | テンプレートの書式指定子 `round` / `before` / `after` |
-   | `2.16.0` | ★次の版から＝`date_range` の相対トークン `last_28_days` / `last_90_days`（MUST 9） |
-   | `2.17.0` | ★次の版から＝`date_range` の分解値 `<key>_days` / `<key>_start_dow` / `<key>_end_dow` を宣言して使う（MUST 9） |
-   | `2.18.0` | ★次の版から＝書式指定子 `weekday`（MUST 9） |
-   | `2.19.0` | ★次の版から＝**`if` の `is: "contains"`**（下の ⚠️） |
-   | `2.20.0` | ★次の版から＝システム変数 **`$sys.today` / `$sys.hour` / `$sys.dow`**（下の ⚠️） |
-   | `2.21.0` | ★次の版から＝書式指定子 **`signed`**（MUST 10） |
-   | `2.22.0` | ★次の版から＝manifest の root の **`notify`**（定期通知・下の ⚠️） |
-   | `2.23.0` | ★次の版から＝`date_range` の `default` の **`previous_of:<key>` / `year_ago_of:<key>`**（2つ目の期間の既定値・MUST 9） |
-   | `2.24.0` | ★β3 から＝`date_range` 欄の **`compare`**（選んだ期間に付いてくる比較期間）を書く／**`<key>_compare_*`** を宣言する（MUST 9） |
-   | `2.25.0` | ★β3 から＝表の列の **`type_options.signed`**・**`tables.<name>.rows`**・グラフの **`series[].dashed`**（MUST 10） |
-   | `2.26.0` | ★次の版から＝見せる系の step の **`"report": true`**・**`charts.<name>.report_table`**（レポートの書き出し・下の ⚠️。**`false` でも要る**） |
+   | `2.16.0` | ★QA ZERO 3.3.0.0 から＝`date_range` の相対トークン `last_28_days` / `last_90_days`（MUST 9） |
+   | `2.17.0` | ★QA ZERO 3.3.0.0 から＝`date_range` の分解値 `<key>_days` / `<key>_start_dow` / `<key>_end_dow` を宣言して使う（MUST 9） |
+   | `2.18.0` | ★QA ZERO 3.3.0.0 から＝書式指定子 `weekday`（MUST 9） |
+   | `2.19.0` | ★QA ZERO 3.3.0.0 から＝**`if` の `is: "contains"`**（下の ⚠️） |
+   | `2.20.0` | ★QA ZERO 3.3.0.0 から＝システム変数 **`$sys.today` / `$sys.hour` / `$sys.dow`**（下の ⚠️） |
+   | `2.21.0` | ★QA ZERO 3.3.0.0 から＝書式指定子 **`signed`**（MUST 10） |
+   | `2.22.0` | ★QA ZERO 3.3.0.0 から＝manifest の root の **`notify`**（定期通知・下の ⚠️） |
+   | `2.23.0` | ★QA ZERO 3.3.0.0 から＝`date_range` の `default` の **`previous_of:<key>` / `year_ago_of:<key>`**（2つ目の期間の既定値・MUST 9） |
+   | `2.24.0` | ★QA ZERO 3.3.0.0 から＝`date_range` 欄の **`compare`**（選んだ期間に付いてくる比較期間）を書く／**`<key>_compare_*`** を宣言する（MUST 9） |
+   | `2.25.0` | ★QA ZERO 3.3.0.0 から＝表の列の **`type_options.signed`**・**`tables.<name>.rows`**・グラフの **`series[].dashed`**（MUST 10） |
+   | `2.26.0` | ★QA ZERO 3.3.0.0 から＝見せる系の step の **`"report": true`**・**`charts.<name>.report_table`**（レポートの書き出し・下の ⚠️。**`false` でも要る**） |
+   | `2.27.0` | ★QA ZERO 3.3.0.0 から＝`text` / `url` / `textarea` 欄の `default` に翻訳 **`t:`** かテンプレート **`{$var}`** を書く（古い製品では「t:…」「{$var}」の文字がそのまま入力欄に出る） |
+   | `2.29.0` | ★QA ZERO 3.4 系のアーリーアクセス版から＝表の列の型 **`replay`**（その行の訪問のセッションリプレイを開くボタン・下の ⚠️） |
+   | `2.30.0` | ★QA ZERO 3.4 系のアーリーアクセス版から＝定期通知 `notify` の **`message` に文の配列**（送るたびに日付で 1 つ選ぶ・下の `notify` の ⚠️） |
 
-   **宣言する版は1つ**＝使った書き方のうち**いちばん高い版**を書けば、それより下の要求もまとめて満たす（例＝次の版の書き方を `signed` まで使うなら `"min_core_version": "2.21.0"`）。
-   **★この表の「次の版から」「β3 から」の書き方（2.16.0〜2.25.0）は、QA Assistants 5.3.1.0 β3（仕様 2.25.0）にすべて入っている。** **2.26.0 は β3 の次の版から**（β3 には入っていない）。手元の製品で使えるのは、製品 ZIP の `qahm-const.php` の `QAHM_ASSISTANT_SPEC_VERSION` 以下の行だけ。
+   **宣言する版は1つ**＝使った書き方のうち**いちばん高い版**を書けば、それより下の要求もまとめて満たす（例＝`signed` まで使うなら `"min_core_version": "2.21.0"`）。
+   **★この表の「QA ZERO 3.3.0.0 から」の書き方（2.16.0〜2.27.0）は、QA ZERO 3.3.0.0（仕様 2.28.0）にすべて入っている**（QA Assistants は 5.3.1.0 β3＝仕様 2.25.0 に 2.25.0 まで・WordPress.org の 5.3.0.3＝仕様 2.15.0 にはどれも無い）。**2.29.0・2.30.0 は QA ZERO 3.4 系のアーリーアクセス版から**（QA ZERO for WP 6.0 系にも入っている・3.3.0.0 には入っていない）。手元の製品で使えるのは、製品 ZIP の `qahm-const.php` の `QAHM_ASSISTANT_SPEC_VERSION` 以下の行だけ。
+   ⚠️ **列の型 `replay`（2.29.0）は、同じ行のどの値を使うかを `type_options` に名前で書く**＝`{ "key": "replay", "label": "再生", "type": "replay", "type_options": { "reader_id": "reader_id", "access_time": "access_time", "pv": "pv", "raw_e": "is_raw_e" } }`。`reader_id`・`access_time`（そのページビューの UNIX 秒＝`allpv.access_time`）・`pv`（セッションの何ページ目か）は必須、`raw_e`（`allpv.is_raw_e`）は任意＝指すと、記録の無い行（0）にはボタンが出ない。指す値は `keep` で取っておけば列に宣言しなくてよい。**`access_time` と `pv` は同じページビューの組で渡す**（崩すと別のページが開く）＝1 行＝1 セッションにまとめる表は、`group_by` の `agg` を `"access_time": "min"`・`"pv": "min"`（`"is_raw_e": "first"`）にしてセッションの 1 ページ目を指す（`first` は並び順しだいでずれる）。ボタンは並べ替え・絞り込み・CSV／JSON の書き出しには出ず、押しても `row_action` の行の選択は動かない。
+   ※ **2.28.0 は書き方を増やしていない**＝`date` / `datetime` の列が UNIX 秒（`allpv.access_time` など）を受けたら、サイトの時計で日時に整形して出す（それより古い製品では数のまま）。検証は宣言を求めない＝整形を当てにするなら自分で `"min_core_version": "2.28.0"` 以上を書く。秒のまま見せたい列は `integer` にする。
+   ※ **2.27.2 は集計の `count` を「空でない値の数」に戻した**（書き方は増やしていない）＝2.15.0〜2.27.1 の製品では、文字列の列（`keyword`・`url` など）の `count` が 0 になる（`set_var`・`calc` の `scope: "global"`・`group_by` の `agg` の `count`）。数だけの列の `count` は、どの版でも同じ。
 
-   **検証が厳しくなっただけの版（`min_core_version` には書かない）**＝次の 2 つは書き方を増やしていない（β3 の次の版から・β3＝2.25.0 には入っていない）。**製品 ZIP の `QAHM_ASSISTANT_SPEC_VERSION` がこの版以上なら、ラッパーが次の形を INVALID にする**（宣言は要らない。書くと、それより古い製品で動かなくなるだけ）:
+   **検証が厳しくなっただけの版（`min_core_version` には書かない）**＝次の 3 つは書き方を増やしていない（QA ZERO 3.3.0.0 から）。**製品 ZIP の `QAHM_ASSISTANT_SPEC_VERSION` がこの版以上なら、ラッパーが次の形を INVALID にする**（宣言は要らない。書くと、それより古い製品で動かなくなるだけ）:
 
    | 仕様 | INVALID になる形 |
    |---|---|
    | `2.25.1` | 行の `calc`・`lookup`・`extract_host` が、**その手順で読んでいない既存の列**（view の `keep`・`make` の `calc`・`group_by` の結果）に書く＝列の値が黙って置き換わる（`E_REF_COLUMN_OVERWRITE`）。**VALID のまま**＝その列を読む形（`lookup` の `key`＝`into`・`extract_host` の `from`＝`into`・`expr` にその列名）／同じ `transform` の中で自分が前に作った列の作り直し／`calc` の `scope: "global"`（列でなく変数に書く） |
    | `2.25.2` | data source の `transform` が書く変数（`set_var`・`calc` の `scope: "global"`・`tally` の `into`）が**その data source の `into` と同名**（取得結果があとで上書きする）／**同じ `tally`** の中で `into` が重複＝値が必ず消える（`E_REF_VAR_COLLISION`）。**VALID のまま**＝`vars` の宣言と同名／別の data source が同じ変数に書く／同じ `transform` の中での再計算 |
+   | `2.27.1` | **読むのに、どこからも値が入らない変数**（`vars` の初期値が空〔`""`・`null`〕で、form の欄・data source の `into`・`set_var`・`set` などのどれも書かない）＝いつも空のまま（`E_REF_VAR_NEVER_SET`）。よくある例＝form の欄の名前と食い違った参照（欄は `compare_period`＝入るのは `$compare_period_start` なのに `$compare_start` を読む）。**VALID のまま**＝読む場所が `if` の条件だけの変数（手で切り替えるスイッチ）＝注意 `W_REF_VAR_NEVER_SET` が `!` の行で出る／宣言して読まない変数 |
 
    ⚠️ **`eq` / `neq` は「どこに書くか」で変わる**（一括で対象外ではない）:
    - **`transform.filter` の `eq` / `neq`** … 値が何であっても（`"$var"` でも数値でも）**版数の宣言は要らない**。
    - **`if` の `eq` / `neq`** … **ただの文字列リテラル**（`"4"` 等）と `null` なら要らない。**`"$var"`（`"$sys.*"` を含む）は演算子によらず `2.11.0`**（表の 2.11.0 行のとおり）。**数値・真偽値のリテラルも `2.11.0`**——旧コアの `if` は厳密比較（`===`）で、フォームの値は必ず文字列＝**数値リテラルとの比較は旧コアでは永遠に成立しなかった**ため。
      実測（β2・2026-08-25）＝`if` は `value: "4"`（文字列）・`value: null` が VALID／**`value: "$satisfaction"`・`value: 4`・`value: true` は `E_REF_MIN_CORE_VERSION` で INVALID**。`transform.filter` は `eq: "$total_pv"`・`neq: "$total_pv"` とも VALID（**`gte: "$total_pv"` だけ INVALID**）。**同梱の見本 `qa-assistant-form-sample` が満足度を数値 `4` と比べている**ので、`gte` を `eq` に変えるだけで踏む。
    ⚠️ **`if` に `all`／`else`／`then.set`／`is: "in"` を1つでも使ったら `2.13.0`**——`$var` 比較の `2.11.0` から類推して低く宣言すると `E_REF_MIN_CORE_VERSION` で止まる（初見が実際に踏んだ・2026-08-25）。
-   ⚠️ **★次の版（仕様 2.19.0）から、`if` の `is` に `contains`（部分一致）が書ける**＝`{"if":{"var":"os_answer","is":"contains","value":"Windows"},"then":{"goto":"win"}}` は、答えが「Windows NT 6.1」でも成立する（`eq` だと不成立）。**大文字と小文字は区別する**（`"windows"` では不成立＝`transform.filter` の `contains` と同じ判定）。**`value` は空でない文字列か `"$var"`**＝空文字・省略・数値は検証が `E_REF_IF_CONTAINS_OPERAND` で止める（空は何にでも当たり、分岐が黙っていつも同じ方へ進むため）。**「含まない」の演算子は無い**＝`else` で書く。`all` の中に書いても同じ。**使うなら `2.19.0` 以上を宣言する**（古い製品は `contains` を知らないので、宣言が無いと開けないか会話がエラーで止まり、理由も伝わらない。宣言があれば「QA Assistants を更新してください」になる）。
-   ⚠️ **★次の版（仕様 2.20.0）から、システム変数に `$sys.today`（今日の日付＝`YYYY-MM-DD`）・`$sys.hour`（いまの「時」＝0〜23 の数）・`$sys.dow`（曜日＝0〜6・日曜＝0）が加わる**（それまでは `tracking_id` / `locale` / `tz` の3つ）。値は**サイトのタイムゾーンで、アシスタントのカードを選んだ時刻**に決まり、会話の途中では変わらない（見ている人の PC の時計は使わない）。曜日名は `{$sys.dow|weekday}`。**`if` の `var` は変数名なので `$sys.*` は書けない**＝いったん `set` で変数に写してから比べる（`hour` は数＝`gte` がそのまま数で比べる）:
+   ⚠️ **★QA ZERO 3.3.0.0（仕様 2.19.0）から、`if` の `is` に `contains`（部分一致）が書ける**＝`{"if":{"var":"os_answer","is":"contains","value":"Windows"},"then":{"goto":"win"}}` は、答えが「Windows NT 6.1」でも成立する（`eq` だと不成立）。**大文字と小文字は区別する**（`"windows"` では不成立＝`transform.filter` の `contains` と同じ判定）。**`value` は空でない文字列か `"$var"`**＝空文字・省略・数値は検証が `E_REF_IF_CONTAINS_OPERAND` で止める（空は何にでも当たり、分岐が黙っていつも同じ方へ進むため）。**「含まない」の演算子は無い**＝`else` で書く。`all` の中に書いても同じ。**使うなら `2.19.0` 以上を宣言する**（古い製品は `contains` を知らないので、宣言が無いと開けないか会話がエラーで止まり、理由も伝わらない。宣言があれば「QA Assistants を更新してください」になる）。
+   ⚠️ **★QA ZERO 3.3.0.0（仕様 2.20.0）から、システム変数に `$sys.today`（今日の日付＝`YYYY-MM-DD`）・`$sys.hour`（いまの「時」＝0〜23 の数）・`$sys.dow`（曜日＝0〜6・日曜＝0）が加わる**（それまでは `tracking_id` / `locale` / `tz` の3つ）。値は**サイトのタイムゾーンで、アシスタントのカードを選んだ時刻**に決まり、会話の途中では変わらない（見ている人の PC の時計は使わない）。曜日名は `{$sys.dow|weekday}`。**`if` の `var` は変数名なので `$sys.*` は書けない**＝いったん `set` で変数に写してから比べる（`hour` は数＝`gte` がそのまま数で比べる）:
    ```json
    { "set": { "h": "$sys.hour" } },
    { "if":   { "var": "h", "is": "gte", "value": 12 },
@@ -127,7 +136,7 @@
    { "message": "{$greeting}。今日は {$sys.today}（{$sys.dow|weekday}）です。" }
    ```
    **計算式（`expr`）に使えるのは数の `$sys.hour` / `$sys.dow` だけ**＝`$sys.today` は文字列なので、式に書くと失敗して空になる（検証は参照名しか見ないので止まらない）。**使うなら `2.20.0` 以上を宣言する**——宣言せずに古い製品へ入れると、**翻訳文（`lang/*.json`）の中で使った場合は開けてしまい、値が空のまま黙って間違う**（午後でも「おはようございます」になる）。検証は翻訳文の中の使用も見て要求する。
-   ⚠️ **★次の版（仕様 2.22.0・β3 に入っている）から、manifest の root に `notify`（定期通知＝決まった時刻にメールで一言）が書ける**。予約と送信は製品がする（アシスタントは PHP も WP-Cron も書かない）:
+   ⚠️ **★QA ZERO 3.3.0.0（仕様 2.22.0）から、manifest の root に `notify`（定期通知＝決まった時刻にメールで一言）が書ける**。予約と送信は製品がする（アシスタントは PHP も WP-Cron も書かない）:
    ```json
    "min_core_version": "2.22.0",
    "notify": [
@@ -136,10 +145,19 @@
    ```
    - `id`＝`^[a-z0-9_]{1,32}$`・アシスタントの中で重複しない（重複は検証が `E_REF_NOTIFY_ID` で止める）。**許可は `id` ごとに記録される＝名前を変えると別の通知（未許可）になる。** `every` は `"daily"` だけ。`at` はサイトのタイムゾーンの `"HH:MM"`（時は2桁＝`"9:00"` は不可）。`to` は省略か `"mail"` だけ。**1アシスタント5件まで。**
    - `message`＝固定文か `t:` の翻訳参照。**変数（`{$x}`）や数字は入らない**（送るときは会話もクエリも動かない）＝「今日の数字」は送れない。画面を開くきっかけの一言に使う。**翻訳の解決後 500 文字まで**（超えると検証が `E_REF_NOTIFY_LENGTH` で止める）。文の言語は見ている人ではなくサイトの言語。
+   - **★QA ZERO 3.4 系のアーリーアクセス版（仕様 2.30.0）から、`message` に文の配列（1〜20 個）が書ける**＝製品が送るたびに、その日の日付（サイトのタイムゾーン）で 1 つを選ぶ。**乱数ではない**＝同じ日は何度でも同じ文・配列の順に 1 日ずつ進み、最後まで行くと最初に戻る（初日にどの文から始まるかは日付で決まる＝先頭からとは限らない）。文ごとに固定文か `t:`・それぞれ翻訳の解決後 500 文字まで・空の文は不可（空の配列・21 個以上・数・入れ子は検証が止める）。1 通に入るのは選んだ 1 つだけ。朝・昼・晩で違う声をかけたいときは、時刻の違う `notify` を 3 本書き、それぞれに配列を持たせる:
+   ```json
+   "min_core_version": "2.30.0",
+   "notify": [
+     { "id": "morning", "every": "daily", "at": "09:00", "message": ["t:notify.morning_1", "t:notify.morning_2", "t:notify.morning_3"] },
+     { "id": "evening", "every": "daily", "at": "18:00", "message": ["t:notify.evening_1", "t:notify.evening_2"] }
+   ]
+   ```
+     **配列の文を足す・消す・並べ替える・1 つ直すと、その通知は「変更あり」になる**（持ち主に見える・許可はそのまま）。並びが変わると、次の日からの順番もずれる。文 1 つ（文字列）の書き方は今までどおり（`2.22.0`）。**配列を使うなら `2.30.0` 以上を宣言する**（宣言しないと検証が `E_REF_MIN_CORE_VERSION` で止める。古い製品は配列を知らないので、宣言が無いと配信時に止まり、届くことも無い）。
    - **入れただけでは何も届かない**＝サイトの持ち主がアシスタント一覧のカードで通知ごとに ON にしたものだけ届く（既定 OFF・押せるのは WordPress の管理者）。宛先と件名は書けない（宛先＝製品の設定のメールアドレス）。届く時刻は「宣言の時刻**以降に、サイトが最初に開かれたとき**」＝アクセスの少ないサイトでは遅れる。
-   - **QA ZERO では動かない**（製品が無視する）。`validate.php` は警告も出さず VALID のまま＝**ZERO 向けに作るなら自分で気をつける**（アシスタント自体は ZERO でも動き、通知だけが届かない）。
+   - **QA ZERO（サーバー版）では動かない**（製品が無視する）。**QA Assistants と QA ZERO for WP では届く。** `validate.php` は警告も出さず VALID のまま＝**QA ZERO（サーバー版）向けに作るなら自分で気をつける**（アシスタント自体は QA ZERO（サーバー版）でも動き、通知だけが届かない）。
    - **使うなら `2.22.0` 以上を宣言する**（古い製品は root の知らないキーとして配信時に止まる）。
-   ⚠️ **★次の版（仕様 2.26.0・β3 には入っていない）から、結果を「レポートだけの HTML」で書き出せる**＝見せる系の step（`message`・`table`・`chart`・`scorecard`・`callout`・`divider`・`html`）に **`"report": true`** を書くと、その部品が出たときから結果の下の帯に「レポートを保存」が出る。押すと**印の付いた部品だけ**を組み直した1ファイルの HTML が保存される（キャラ・吹き出し・選択肢・入力欄は入らない・サーバーには何も残らない）。印の無いアシスタントは今までどおり（ボタンも出ない）:
+   ⚠️ **★QA ZERO 3.3.0.0（仕様 2.26.0）から、結果を「レポートだけの HTML」で書き出せる**＝見せる系の step（`message`・`table`・`chart`・`scorecard`・`callout`・`divider`・`html`）に **`"report": true`** を書くと、その部品が出たときから結果の下の帯に「レポートを保存」が出る。押すと**印の付いた部品だけ**を組み直した1ファイルの HTML が保存される（キャラ・吹き出し・選択肢・入力欄は入らない・サーバーには何も残らない）。印の無いアシスタントは今までどおり（ボタンも出ない）:
    ```json
    { "message": "## 期間比較", "report": true },
    { "scorecard": "overview", "report": true },
@@ -169,18 +187,18 @@
    - ⚠️ **`gsc`（Search Console）も同じ構えで**＝QAL の `filter` の正本の一覧に載っているのは **`search_type` / `keyword` / `ctr` / `position` / `position_weighted`** だけで、**`clicks` / `impressions` は載っていない**（`yaml/qal-validation-2026-05-11.php` の `filter.description`＝材料ごとの列挙）。**一覧に無い列は当てにしない。「表示回数100以上のキーワードだけ」のような数値の足切りは、集計したあとブラウザ側 `transform.filter` で行う。** `materials-manifest.php` の `note` の「数値範囲フィルタは post_filter」は、実行方式の呼び名であって「QAL に書ける」の保証ではない（上の §1-3）。
    - **`click_event`（クリック計測）を使うなら、`to_url` と `element_text` は空になりうることを前提に組む。** 実データで**内部クリック 467 件中 320 件（68.5%）が両方とも空**だった例がある（動作確認用サイトでの実測・2026-08-25）。**そのまま `to_url`＋`element_text` でグループ化すると、「いちばん押されている箇所＝312回・（空欄）」が1位に出る**——数字は正しいのに答えになっていない。**`action_id`（`1:click` / `2:form` / `3:tel` / `4:mailto`）で切り分ける**（上の例の空欄 307 件は `2:form`＝**クリックが `<form>` 領域内で起きたもの**＝入力欄のクリックで、リンク先も表示文字列も無いのが正常）。要素を指したいときは `selector` / `element_id` / `element_class` もある（**manifest に書くのはこの名前**＝`materials-manifest.php` の `material_column`。生の列DB で見える `selector_id` 等の物理名を書くと**実行時に止まる**＝`keep`／`columns` なら `E_UNKNOWN_COLUMN`・**QAL の** `filter` なら `E_FILTER_INVALID`。**検証器は通る**〔QAL の中身を見ないため〕＝**実行して初めて止まる**〔その data_source を取りに行った時点でエラー／`on_error` へ〕）。
      ⚠️ **止まるのは QAL 側だけ。ブラウザ側 `transform.filter` は列名を一切見ない**＝存在しない列名を書いてもエラーにも警告にもならず、**その列は「空文字」として比較される**（例＝`neq: "google"` は全行が通り＝絞ったつもりで絞れていない／**`neq: ""` は逆に全行が落ちて 0 件**／`gte`・`contains` も 0 件）。**打ち間違いと、`group_by` で消えた列を後段で絞る形が、どちらも無言で通る。**
-     **★次の版から、この「無言」のうち一部が声を出す**（結果は従来どおり変わらない）＝**その列がどの行にも無いとき**、console に `[assistant] filter field "<列名>" is not present in any row (result is empty)` が1回出る（**`[assistant]` が前置される＝ノイズの多い console から拾うときはこの語で絞る**）。`tally` の `when` も同じで、**バケツごとに名指しされる**（`tally "<into>" when field "…"`）。**自分の版で出るかは、製品 ZIP の `js/qahm-assistant-runtime.js` に `warnMissingConditionFields` が在るかで判る**（在れば該当・無ければ従来どおり無言。**版数ヘッダでは判別できない**）。
+     **★QA ZERO 3.3.0.0・QA Assistants 5.3.0.3 では、この「無言」のうち一部が声を出す**（結果は従来どおり変わらない）＝**その列がどの行にも無いとき**、console に `[assistant] filter field "<列名>" is not present in any row (result is empty)` が1回出る（**`[assistant]` が前置される＝ノイズの多い console から拾うときはこの語で絞る**）。`tally` の `when` も同じで、**バケツごとに名指しされる**（`tally "<into>" when field "…"`）。**自分の版で出るかは、製品 ZIP の `js/qahm-assistant-runtime.js` に `warnMissingConditionFields` が在るかで判る**（在れば該当・無ければ従来どおり無言。**版数ヘッダでは判別できない**）。
      ⚠️ **声が出ても「無言で通る」形が全部消えるわけではない**＝**1行でもそのキーが在れば警告は出ない**（値が `null` や空文字でも「在る」扱い）ため、**行によって有無が分かれる列の打ち間違いは今までどおり無言**。また**行が 0 件のときも警告は出ない**（列の有無を判断できないため）。**警告が出ないことを「列名が正しい」の根拠にしないこと。**
    - ⚠️ **数値なのに「文字列」になっている列を `sort` すると、辞書順に並ぶ**（`1, 10, 2`／「上位3」が `5, 3, 20` になる）。**エラーも警告も出ない。** 文字列になる経路は**2つ**＝①**DB から取る材料**（`page_version` 等。実装が `ARRAY_A` で取り出すため、数値の列も文字列で届く）②**`group_by` のキー**（グループキーは文字列で書き戻される＝`group_by` の直後に同じキーで `sort` すると必ず踏む）。
-     **自分の版で起きるかは、製品 ZIP の `js/qahm-assistant-runtime.js` の `transformSort` を見れば判る**＝**`typeof … === 'number'` で判定していたら該当**／`isNumericValue` になっていたら解消済み。**版数ヘッダでは判別できない**（`Version:` も `QAHM_ASSISTANT_SPEC_VERSION` も、修正の前後で同じ値のため）。**次の版で解消される。** それまでの確認＝**数値で並べたい列がこの2経路のどちらかなら、並び順を実データで一度目視する。**
-   - ⚠️ **`click_event.to_url` は表示用であって、リンクとしての正確さは保証されない。** **この版では、保存時に必ず小文字化される**（受信データを記録する直前で無条件に変換している＝β2 実物で確認。動作確認用サイトの URL 辞書も 58 件すべて小文字＝2026-08-25 実測）。**大文字小文字が意味を持つ URL は、そのまま `a` タグにすると開けない**（実例＝YouTube のチャンネル ID `.../channel/ucnkqpbeihuim8zp9tipzqog`・GA の `_gl=` パラメータ）。**「どこへ出ていったか」の傾向を見る用途に使い、クリックできるリンクとして出すなら別途確かめる。**
-     **★次の版から、小文字化されるのは内部リンクだけになる**（外部リンクは**原文のまま**記録される）。内部の判定は3条件＝①`/` 始まりの相対パス ②`https://` ＋計測サイトのドメインの前方一致 ③`http://` ＋同ドメインの前方一致。**判定から漏れた形は「外部＝原文のまま」へ倒れる。** **自分の版で該当するかは、製品 ZIP 直下の `class-qahm-behavioral-data.php` に `normalize_click_transition_case` が在るかで判る**（在れば該当・無ければ従来どおり全部小文字。**版数ヘッダでは判別できない**＝QA Assistants は β を跨いでも `Version: 5.3.0.0` のまま）。
+     **自分の版で起きるかは、製品 ZIP の `js/qahm-assistant-runtime.js` の `transformSort` を見れば判る**＝**`typeof … === 'number'` で判定していたら該当**／`isNumericValue` になっていたら解消済み。**版数ヘッダでは判別できない**（`Version:` も `QAHM_ASSISTANT_SPEC_VERSION` も、修正の前後で同じ値のため）。**QA ZERO 3.3.0.0・QA Assistants 5.3.0.3 では解消済み。** それより古い製品での確認＝**数値で並べたい列がこの2経路のどちらかなら、並び順を実データで一度目視する。**
+   - ⚠️ **`click_event.to_url` は表示用であって、リンクとしての正確さは保証されない。** **古い製品（下の★より前）では、保存時に必ず小文字化される**（受信データを記録する直前で無条件に変換している＝β2 実物で確認。動作確認用サイトの URL 辞書も 58 件すべて小文字＝2026-08-25 実測）。**大文字小文字が意味を持つ URL は、そのまま `a` タグにすると開けない**（実例＝YouTube のチャンネル ID `.../channel/ucnkqpbeihuim8zp9tipzqog`・GA の `_gl=` パラメータ）。**「どこへ出ていったか」の傾向を見る用途に使い、クリックできるリンクとして出すなら別途確かめる。**
+     **★QA ZERO 3.3.0.0・QA Assistants 5.3.0.3 では、小文字化されるのは内部リンクだけ**（外部リンクは**原文のまま**記録される）。内部の判定は3条件＝①`/` 始まりの相対パス ②`https://` ＋計測サイトのドメインの前方一致 ③`http://` ＋同ドメインの前方一致。**判定から漏れた形は「外部＝原文のまま」へ倒れる。** **自分の版で該当するかは、製品 ZIP 直下の `class-qahm-behavioral-data.php` に `normalize_click_transition_case` が在るかで判る**（在れば該当・無ければ従来どおり全部小文字。**版数ヘッダでは判別できない**＝QA Assistants は β を跨いでも `Version: 5.3.0.0` のまま）。
      ⚠️ **切り替わっても、過去に記録された分は小文字のまま戻らない。** クリック先の辞書は URL の文字列そのものを見出しにするため、**同じ外部リンクが「切り替え前＝小文字」と「切り替え後＝原文」の2エントリに分かれる**＝**`to_url` でグループ化する集計は、境界をまたぐ期間だけ同じリンクが2行に割れる**（1行あたりの数字は正しいが、1本に見えない）。**内部リンクは従来どおり小文字化される**（サイト設定に従わせるかは次版で別途扱う）。
 
 5. **期間の比較のしかた**（1本の QAL は時間窓を1つしか持てない）:
    - 両方の月をまたぐ**1つの窓**を張り、`allpv.access_time`（**UNIX 秒**）の `filter` で2つのビューに割る。
    - ページ単位で突き合わせるのは QAL の **`join`**（`if not match: keep-left`）。**ブラウザ側に join は無い**（`transform.lookup` は manifest に静的に書いた辞書を引くだけ）。「2本の data_source を取って後で結合する」ことはできない。
-     ※ **行どうしの突き合わせ**ができないのであって、**1つの数にまとめた値（`set_var`）どうしの比較**はできる＝2本目の data_source の transform で1本目の変数と引き算する（β3 からの期間欄の `compare`＝MUST 9・表に並べるのは MUST 10 の `rows`）。
+     ※ **行どうしの突き合わせ**ができないのであって、**1つの数にまとめた値（`set_var`）どうしの比較**はできる＝2本目の data_source の transform で1本目の変数と引き算する（QA ZERO 3.3.0.0 からの期間欄の `compare`＝MUST 9・表に並べるのは MUST 10 の `rows`）。
    - **join した相手の列は `keep` に「視図名.列名」（例 `pagestat.bounce`）で書かないと、エラーなしで何も足されない**（`add` に書けば止まるが `keep` 漏れは無言＝実測）。
    - **join のキーは整数 ID 列（`page_id` 等）だけ。** 内部で `(int)` 化され 0 以下は捨てられるため、`utm_source` 等のラベル文字列で join すると **VALID のまま1件もマッチしない**（`keep-left` では右側の列が全て null＝集計は 0・`drop` では 0 行。ID が 0 の行〔direct 流入等〕も同様に落ちる）。名前で束ねたいときは join せず、1つのビューの中で `keep`＋`calc` で集計する。
    - `date_range` が返すのは **`YYYY-MM-DD` の文字列**で、UNIX 秒への変換手段は manifest 側に無い。境界の作り方に確信が持てないときは、**推測で書かず、ユーザー（人間）に確認する**。
@@ -204,11 +222,11 @@
    ※ **`COUNTUNIQUE` の結果は、あとから足してはいけない。** `keep` に列を入れると、その粒度ごとに重複が排除される＝**同じセッションが複数の行に現れる**。それをブラウザ側で `sum()` すると二重・三重に数える。実例（2026-08 実測）＝ページ別に `COUNTUNIQUE(allpv.session_id)` を出して合計すると **556**、実際の訪問は **309**（複数ページを見た訪問が重なった）。**サイト全体の値が欲しいときは、`keep` を空にした別の集計で取り直す**（`keep: []` ＋ `calc` のアグリゲート・MUST 6 の形）。VALID のまま、もっともらしい数字になる。
 
 9. **「先月」「今月」などの相対期間は、日付をベタ書きせず `date_range` フォームで受ける。**
-   使える相対トークンは `assistant-schema/definitions/step.schema.json` の `field.default` の description が正本＝**`last_7_days` / `last_28_days` / `last_30_days` / `last_90_days` / `this_week` / `last_week` / `this_month` / `last_month` の8つだけ**（次の版から、別の期間欄を基準にする `previous_of:<key>` / `year_ago_of:<key>` も＝下の ⚠️）。
-   - **★`last_28_days`（過去28日）／`last_90_days`（過去90日）は次の版（仕様 2.16.0）から**（パートナーの要望で追加）。規則は `last_7_days` / `last_30_days` と同じ（最新の集計済みの日で終わる N 日間）。**カレンダーのプリセットボタンにも「過去28日間」「過去90日間」が出る**＝`default` の初期値は、そのボタンを押した状態と同じ。
+   使える相対トークンは `assistant-schema/definitions/step.schema.json` の `field.default` の description が正本＝**`last_7_days` / `last_28_days` / `last_30_days` / `last_90_days` / `this_week` / `last_week` / `this_month` / `last_month` の8つだけ**（QA ZERO 3.3.0.0 から、別の期間欄を基準にする `previous_of:<key>` / `year_ago_of:<key>` も＝下の ⚠️）。
+   - **★`last_28_days`（過去28日）／`last_90_days`（過去90日）は QA ZERO 3.3.0.0（仕様 2.16.0）から**（パートナーの要望で追加）。規則は `last_7_days` / `last_30_days` と同じ（最新の集計済みの日で終わる N 日間）。**カレンダーのプリセットボタンにも「過去28日間」「過去90日間」が出る**＝`default` の初期値は、そのボタンを押した状態と同じ。
      **使うなら `"min_core_version": "2.16.0"` 以上を宣言する**（宣言が無い・低いと検証が `E_REF_MIN_CORE_VERSION` で止める）。宣言があれば、それより古い製品では配信時に「QA Assistants を更新してください」（`E_CORE_TOO_OLD`）で止まる＝利用者に理由が伝わる。**宣言せずに古い製品へ入れると**「知らないトークン」扱いで期間が未選択のまま送信でき、**データ取得が `Invalid time_range` で失敗する**（console に警告は出る）。
    - **今の版には、2つ目の期間（直前の期間・前年の同じ期間）を既定値で入れるトークンは無い**。期間比較で2つ目の期間が要るときは、ユーザーに選ばせるか、**絶対範囲 `"YYYY-MM-DD/YYYY-MM-DD"` を `default` に書く**（これは効く＝動作確認用サイトの実機で反映を確認・2026-08-21）。
-   - ⚠️ **★次の版（仕様 2.23.0）から、2つ目の期間の既定値を「別の期間欄を基準に」書ける**＝`default` に **`previous_of:<key>`**（欄 `<key>` の期間の**直前の同じ長さ**）か **`year_ago_of:<key>`**（**前年の同じ期間**）。`<key>` は**同じ form で自分より前に並ぶ `date_range` 欄**の key（英数字と `_` だけ）。画面を開いた瞬間に A＝先月・B＝その直前の同じ日数（9月なら 8/2〜8/31）が入る:
+   - ⚠️ **★QA ZERO 3.3.0.0（仕様 2.23.0）から、2つ目の期間の既定値を「別の期間欄を基準に」書ける**＝`default` に **`previous_of:<key>`**（欄 `<key>` の期間の**直前の同じ長さ**）か **`year_ago_of:<key>`**（**前年の同じ期間**）。`<key>` は**同じ form で自分より前に並ぶ `date_range` 欄**の key（英数字と `_` だけ）。画面を開いた瞬間に A＝先月・B＝その直前の同じ日数（9月なら 8/2〜8/31）が入る:
      ```json
      { "key": "period",  "type": "date_range", "default": "last_month" },
      { "key": "compare", "type": "date_range", "default": "previous_of:period" }
@@ -219,7 +237,7 @@
      - **既定値は開いた瞬間に1回だけ決まる**＝ユーザーが A を手で変えても、B は動かない（普通の期間欄として振る舞う）。A がデータ開始日で縮んだときは、縮んだ後の A が基準になる。結果の全体がデータ開始日より前なら B は無選択（上の絶対範囲と同じ）。
      - **参照先の誤りは検証が `E_REF_DATE_RANGE_REF` で止める**＝欄が無い・自分自身・後ろにある・`date_range` 以外・**参照先に `default` が無い**・key に英数字と `_` 以外。2つの期間の日数が違うとき（B がデータ開始日で縮んだとき・前年が 2/29 をまたぐとき）に注意文を出すなら、`$period_days` と `$compare_days` を `if` の `neq` で比べる。
      - **使うなら `"min_core_version": "2.23.0"` 以上を宣言する**（宣言が無い・低いと検証が `E_REF_MIN_CORE_VERSION` で止める。古い製品は知らないトークンとして B を無選択のまま送信させ、取得が `Invalid time_range` で失敗するため）。
-   - ⚠️ **★β3（仕様 2.24.0）から、期間欄1つで比較期間も受け取れる**＝`date_range` 欄に **`compare`** を書くと、カレンダーの中に「比較」の選択が出て、**選んだ期間に比較期間が付いてくる**（期間を変えれば比較期間も変わる。製品の管理画面のカレンダーと同じ部品・同じ計算）:
+   - ⚠️ **★QA ZERO 3.3.0.0（仕様 2.24.0）から、期間欄1つで比較期間も受け取れる**＝`date_range` 欄に **`compare`** を書くと、カレンダーの中に「比較」の選択が出て、**選んだ期間に比較期間が付いてくる**（期間を変えれば比較期間も変わる。製品の管理画面のカレンダーと同じ部品・同じ計算）:
      ```json
      { "key": "period", "type": "date_range", "default": "last_month", "compare": "previous" }
      ```
@@ -231,8 +249,8 @@
      - **検証が止める形**＝`date_range` 以外の欄に `compare` を書いた／**`<key>_compare_*` を宣言したのに、その key の欄に `compare` が無い**（書き忘れ＝値が置かれず毎回「比較なし」になる）＝どちらも `E_REF_DATE_RANGE_COMPARE`。値の綴り違い（`true` など）は `E_SCHEMA_*`。**`compare` を書く・`<key>_compare_*` を宣言するなら `"min_core_version": "2.24.0"` 以上を宣言する**（古い製品は欄の知らないキーとして配信時に止まる）。
    - ⚠️ **ただし絶対範囲は、その環境の計測データ開始日に引きずられる。** 範囲**全体**が開始日より前だと**無選択**になり（「(未入力)」のまま submit でき、取得が `Invalid time_range` で失敗する＝動作確認用サイトの実機・2026-08-21）、範囲が開始日を**またぐ**と**開始側が黙って開始日にクランプされる**（指定と違う期間の数字が出る）。＝**絶対範囲を使うなら、その環境にデータが在る期間を選ぶ。**
    - フォームの値は **`<key>` 自身（`YYYY-MM-DD/YYYY-MM-DD` の1本の文字列）に入り、あわせて `<key>_start` / `<key>_end` へ分解される**＝**3つとも使える**（key が `period` なら `$period` / `$period_start` / `$period_end`）。**クエリの `time` に渡すのは分解後の2つ**。**使う分解値は `vars` に宣言する**（宣言せずに参照すると検証が `E_REF_VAR_UNDEFINED` で止める）。
-     **★次の版（仕様 2.17.0）から、日数と曜日にも分解される**＝`<key>_days`（両端を含む日数・1日だけなら 1）／`<key>_start_dow`・`<key>_end_dow`（**曜日＝0〜6・日曜＝0**・月曜＝1 … 土曜＝6）。1日あたりの平均（`$total / $period_days`）や、2つの期間の日数・曜日がそろっているかの `if` に使える。**これも `vars` に宣言して使い、宣言した manifest は `"min_core_version": "2.17.0"` 以上が必須**（無いと検証が `E_REF_MIN_CORE_VERSION` で止める。古い製品は値を置かないので、宣言時の既定値のまま＝日数 0 のような静かな誤答になるため）。`vars` 以外（`set` 等）で宣言した場合も同じ。曜日を画面に「月」「火」と出したいときは、`if` の `then.set` で 0〜6 を振り分ける（`transform.lookup` はデータの行の列にしか効かず、この変数には使えない）。
-     **★さらに次の版（仕様 2.18.0）から、書式指定子 `{$x|weekday}` で曜日を名前で出せる**＝`{$period_start_dow|weekday}`（0〜6）でも `{$period_start|weekday}`（`YYYY-MM-DD`）でもよい（日本語サイト「火」・英語サイト「Tue」＝**表記はサイトの言語で決まる**・引数なし）。「2026-10-10（土）」なら `{$period_start}（{$period_start|weekday}）`、「10-10（土）」なら `{$period_start|after:"-"}（{$period_start|weekday}）`。日付の形を変える指定子（`M/D` 等）は無い。**使うなら `"min_core_version": "2.18.0"` 以上を宣言する**（宣言が無い・低いと検証が `E_REF_MIN_CORE_VERSION` で止める・古い製品では数字や日付がそのまま出てしまうため）。読めない値（`7`・`abc` 等）はそのまま出る。
+     **★QA ZERO 3.3.0.0（仕様 2.17.0）から、日数と曜日にも分解される**＝`<key>_days`（両端を含む日数・1日だけなら 1）／`<key>_start_dow`・`<key>_end_dow`（**曜日＝0〜6・日曜＝0**・月曜＝1 … 土曜＝6）。1日あたりの平均（`$total / $period_days`）や、2つの期間の日数・曜日がそろっているかの `if` に使える。**これも `vars` に宣言して使い、宣言した manifest は `"min_core_version": "2.17.0"` 以上が必須**（無いと検証が `E_REF_MIN_CORE_VERSION` で止める。古い製品は値を置かないので、宣言時の既定値のまま＝日数 0 のような静かな誤答になるため）。`vars` 以外（`set` 等）で宣言した場合も同じ。曜日を画面に「月」「火」と出したいときは、`if` の `then.set` で 0〜6 を振り分ける（`transform.lookup` はデータの行の列にしか効かず、この変数には使えない）。
+     **★QA ZERO 3.3.0.0（仕様 2.18.0）から、書式指定子 `{$x|weekday}` で曜日を名前で出せる**＝`{$period_start_dow|weekday}`（0〜6）でも `{$period_start|weekday}`（`YYYY-MM-DD`）でもよい（日本語サイト「火」・英語サイト「Tue」＝**表記はサイトの言語で決まる**・引数なし）。「2026-10-10（土）」なら `{$period_start}（{$period_start|weekday}）`、「10-10（土）」なら `{$period_start|after:"-"}（{$period_start|weekday}）`。日付の形を変える指定子（`M/D` 等）は無い。**使うなら `"min_core_version": "2.18.0"` 以上を宣言する**（宣言が無い・低いと検証が `E_REF_MIN_CORE_VERSION` で止める・古い製品では数字や日付がそのまま出てしまうため）。読めない値（`7`・`abc` 等）はそのまま出る。
    - 固定日付（`"2026-02-03"`）を書くと翌月には陳腐化する。
    - ⚠️ **QAL（`make` の `filter`）の `eq`/`neq` は型まで厳密**（`1` と `"1"` は別物＝0件になり得る）。分類列の絞り込みは配列形（IN・ゆるい比較）が安全。ブラウザ側 `transform.filter` は文字列に揃えて比べる＝**同じ書き方でもサーバー側と結果が違う**（実測）。
    - ⚠️ **`transform.lookup` はキー未ヒットのとき null を返す**（エラーにならない）＝表示前に `if` か既定値で受ける。
@@ -245,8 +263,8 @@
     ⚠️ **`first()` は空文字の値も普通に拾う**（空の扱いは関数ごとに違う＝`count_distinct` は空文字を数えない）。流入元（`utm_source` 等）は**直接流入が空文字**で、サイトによっては空が最多（実測＝604PV・81.8%）＝「いちばん多いのは **** で…」と壊れた文になる。**空があり得る列を文章に使うときは、先に `filter` の `neq: ""` で空を除くか、空だった場合の文言を `if` の `not_empty` で分岐する**（`not_empty` は `if` 専用の演算子＝`transform.filter` には無い。filter で書ける演算子は `eq` / `neq` / `gt` / `gte` / `lt` / `lte` / `in` / `contains` の8つだけ）。⚠️ **この `neq: ""` で列名を打ち間違えると、警告も出ずに 0 件になる**＝MUST 4 の「ブラウザ側 `transform.filter` は列名を見ない」。
     ⚠️ **書式指定子は「見せ方」だけで、値を変換しない。** **`percentage` は 100 倍しない**（`0.0345` は `3.5%` ではなく **`0.0%`**）＝率を % で出すなら **`calc` の式で `* 100` してから**渡す。**`integer` は `parseInt`**＝`"1,234"` のような桁区切り入りの文字列は **`1`** になる（数値で渡す）。**`round` は `parseFloat`**＝`"3.567abc"` のような混ざった文字列も数値として丸める（＝壊れた値に気づけない）。**桁は `{$x|round:2}` のように `:` で指定する（既定は 0 桁）**＝`{$x|round}` は `3.567` を **`4`** にする。ここまでの見せ方の違いは、いずれも**エラーにも警告にもならない**。
     ※ **`round(2)` のような括弧の形は書けない**＝展開されず文字のまま画面に出るので、検証が `E_REF_TEMPLATE_SYNTAX` で止める。`round` を使う manifest は `min_core_version` 2.14.0 以上の宣言が要る（上の「唯一の例外」の台帳どおり）。
-    ※ **★次の版（仕様 2.21.0）から、書式指定子 `signed` で正の値に「+」を付けられる**＝`前月比 {$diff|signed:1} ポイント` は、2.63 なら「前月比 +2.6 ポイント」、-1.24 なら「-1.2」（「+」を付けるための `if` の振り分けは要らない）。**桁は `signed:1` のように `signed` 自身に書く**（0〜6・丸め方は `round` と同じ）＝**指定子は1つしか付けられない**ので `{$diff|round:1|signed}` は書けない（検証が `E_REF_TEMPLATE_SYNTAX` で止める）。**桁を省くと丸めない**（`{$diff|signed}` は 2.6333 を「+2.6333」＝省くと 0 桁に丸める `round` とは逆）。**0 には符号を付けない**（-0.04 を `signed:1` にすると「0.0」＝「-0.0」は出ない）。数値に読めない値（「データなし」等）はそのまま出る。**使うなら `"min_core_version": "2.21.0"` 以上を宣言する**（古い製品は知らない指定子を素通りさせ、「+」も桁も効かない「2.63」がエラーなしで出るため）。翻訳文の中で使った場合も検証が要求する。
-    ※ **★β3（仕様 2.25.0）から、表とグラフで「今・前・差」を並べる書き方が3つ増える**（どれか1つでも使うなら `"min_core_version": "2.25.0"` 以上を宣言する）:
+    ※ **★QA ZERO 3.3.0.0（仕様 2.21.0）から、書式指定子 `signed` で正の値に「+」を付けられる**＝`前月比 {$diff|signed:1} ポイント` は、2.63 なら「前月比 +2.6 ポイント」、-1.24 なら「-1.2」（「+」を付けるための `if` の振り分けは要らない）。**桁は `signed:1` のように `signed` 自身に書く**（0〜6・丸め方は `round` と同じ）＝**指定子は1つしか付けられない**ので `{$diff|round:1|signed}` は書けない（検証が `E_REF_TEMPLATE_SYNTAX` で止める）。**桁を省くと丸めない**（`{$diff|signed}` は 2.6333 を「+2.6333」＝省くと 0 桁に丸める `round` とは逆）。**0 には符号を付けない**（-0.04 を `signed:1` にすると「0.0」＝「-0.0」は出ない）。数値に読めない値（「データなし」等）はそのまま出る。**使うなら `"min_core_version": "2.21.0"` 以上を宣言する**（古い製品は知らない指定子を素通りさせ、「+」も桁も効かない「2.63」がエラーなしで出るため）。翻訳文の中で使った場合も検証が要求する。
+    ※ **★QA ZERO 3.3.0.0（仕様 2.25.0）から、表とグラフで「今・前・差」を並べる書き方が3つ増える**（どれか1つでも使うなら `"min_core_version": "2.25.0"` 以上を宣言する）:
       - **表の列の `"type_options": { "signed": true }`**＝`integer` / `float` / `percentage` の列で、正の値に `+` が付く（`+1,234`・`+2.60`・`+12.3%`）。規則はテンプレートの `signed` と同じ＝**表示の桁に丸めた結果が 0 なら付けない**・負はそのまま。CSV・JSON の書き出しにも `+` が入る。増減の色は付かない（色は `color_thresholds`）。**値は `true` / `false` だけ・この3型の列だけ**＝文字列の `"true"` やほかの型は検証が `E_REF_TABLE_SIGNED` で止める（`"true"` は黙って無視されるため）。古い製品は黙って `+` を付けない。
       - **`tables.<name>.rows`**＝データの行（`source`）の代わりに、**集計済みの変数を1行ずつ並べた表**を書く（「セッション数／ユーザー数／PV × 今・前・差」のような表）。**`source` と `rows` はどちらか一方**（両方・どちらも無しは `E_SCHEMA_*`）。
         ```json
@@ -259,7 +277,7 @@
         - 行の値は、**`table` のステップを置いた時点**の変数の値。
         - **差は行の中では計算できない**＝先に変数にしておく。`set_var` は fetch の transform の中にしか置けないので、**2本目の fetch の transform で、1本目の変数と引き算する**（`{ "set_var": "diff_sessions", "expr": "$now_sessions - $prev_sessions" }`・率なら `($now_sessions - $prev_sessions) / $prev_sessions * 100`）。`$var` だけの式は行が 0 件でも評価される。形は `examples/qa-assistant-monthly-compare` をまねる。
       - **グラフの `series[].dashed: true`**＝折れ線の系列を点線にする（比較期間の系列など・`line` の系列だけに効く）。あわせて**この版から、系列の値が無い（`null`・未定義・空文字）点は描かない**＝折れ線は点を描かず線を切る・棒（`bar`・`hbar`）は棒を描かない（それまでは 0 の点・0 の棒として描いていた）。`pie` / `doughnut` は従来どおり 0。
-    ※ **同じ規則の実装が2つある**＝テンプレート（`{$x|percentage}`）は `js/qahm-assistant-runtime.js` の `formatValue`／表の `columns[].type` は `js/qahm-assistant-table.js` の型。**100 倍しないのは両方とも同じだが、既定の小数桁が違う**（テンプレート 1 桁・表 2 桁＝表は `type_options.precision` で変えられる）。書式指定子の `round` / `before` / `after`（次の版から `weekday` / `signed` も）は**テンプレート専用**（表の型には無い。表で `+` を付けるのは、書式指定子ではなく β3 からの列の `type_options.signed`＝上の ※）。
+    ※ **同じ規則の実装が2つある**＝テンプレート（`{$x|percentage}`）は `js/qahm-assistant-runtime.js` の `formatValue`／表の `columns[].type` は `js/qahm-assistant-table.js` の型。**100 倍しないのは両方とも同じだが、既定の小数桁が違う**（テンプレート 1 桁・表 2 桁＝表は `type_options.precision` で変えられる）。書式指定子の `round` / `before` / `after`（QA ZERO 3.3.0.0 から `weekday` / `signed` も）は**テンプレート専用**（表の型には無い。表で `+` を付けるのは、書式指定子ではなく QA ZERO 3.3.0.0 からの列の `type_options.signed`＝上の ※）。
     ※ **行スコープの `calc` からは、先に `set_var` した `$var` を参照できる**（`{"calc":"share","expr":"session_count / $total_sessions * 100","scope":"row"}` のように、その行の列と全体の合計を混ぜてよい＝実測）。禁じられているのは**行スコープに純集計形を書くこと**（上記）であって、`$var` の参照ではない。ただし **`set_var` の順序が意味を持つ**＝参照する `$var` は、その `calc` より**前**の行で作っておく。
 
 11. **schema が受け付けない書き方は、runtime に実装があっても使えない。**
@@ -269,6 +287,7 @@
 
 12. **アシスタントの名前（manifest の `id`）は `qa-assistant-{name}-{rand}` の形にし、フォルダ名・PHP のファイル名（`.php` の前）・manifest の `id` の3つを同じにする**（PHP ヘッダの `Text Domain` も同じ名前）。
     - `{name}`＝何をするか（英小文字・数字・`-`。例 `monthly-report`）。作者名やサイト名は入れない。
+    - **`{name}` は 44 字まで（全体で 64 字まで）**＝`qa-assistant-`（13 字）＋`{name}`＋`-{rand}`（7 字）。長いと、ZIP を入れるときの確かめを持つ製品では入らない（検証は `install:` の行で INVALID・持たない製品では `!` の注意）。
     - `{rand}`＝**英小文字と数字のランダム6文字**（例 `qa-assistant-monthly-report-7k2m9x`）。**同じ頼み方からは誰の AI も同じ `{name}` を思いつく**ので、`{rand}` が無いと別の人の作品と名前がかぶる。この例の `7k2m9x`・意味のある語・見本（`examples/`）の名前は使わない。検証に使う PHP で作れる＝`php -r "echo bin2hex(random_bytes(3));"`。
     - **`{rand}` は最初に1回だけ決め、作り直し・手直しでは変えない。** 渡されたアシスタントを直すときは今の名前を引き継ぐ（**`-{rand}` の無い古い名前でも、そのまま使う＝付け足さない**。名前を変えるのはユーザーに頼まれたときだけ）。製品は名前でアシスタントを見分ける＝変えると別のアシスタントになり、ピン留め・保存したデータ・通知の許可が引き継がれない。決めた名前はユーザーに1行で伝える。
     - ずれたときの壊れ方（**製品の画面には警告が出ない**）：**フォルダ名と PHP のファイル名が違う**＝検証は `E_PKG_STUB_MISMATCH` で止まる。そのまま入れると WordPress では有効にできるのに、「AIアシスタント」の一覧に出ない。**`id` だけ違う**＝一覧には出て検証も VALID のまま通るが、`config_read` / `config_write` の権限の確認と、`custom_data` の保存先が `id` の名前のほうへ行く（同じ `id` の別のアシスタントとデータが混ざる／そのフォルダが無いサイトでは権限なしで失敗する）。**名前がかぶった別の作品が入っているときも同じことが起きる。**
@@ -306,6 +325,7 @@ PHP の中身は次の形だけ（ヘッダーのコメント1つと `defined` �
  * Plugin Name: （画面に出る名前）
  * Description: （何をするか1行）
  * Version: 1.0.0.0
+ * Requires QA Assistant Spec: （manifest の min_core_version と同じ値）
  * Update URI: https://example.com/qa-assistant-{name}-{rand}
  * Author: （作った人の名前）
  * Text Domain: qa-assistant-{name}-{rand}
@@ -314,6 +334,8 @@ PHP の中身は次の形だけ（ヘッダーのコメント1つと `defined` �
  */
 defined( 'ABSPATH' ) || exit;
 ```
+
+`Requires QA Assistant Spec` の行は、manifest に `min_core_version` を書いたときだけ、同じ値で書く（人が読むための写し・正本は manifest）。`min_core_version` が無いアシスタントは、この行を書かない。
 
 進め方＝**要望を聞く（質問攻めにしない）→ 構成を一度だけ確認する → 生成 → 検証 → VALID を見せて完了**。
 ユーザーとの会話では技術用語（manifest・schema・QAL・step 等）を出さず、日常語で話す。
