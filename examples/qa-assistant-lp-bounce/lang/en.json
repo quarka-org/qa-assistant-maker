@@ -9,7 +9,6 @@
     "analyzing": "Aggregating landing pages for {$period_start} - {$period_end}...",
     "result_head": "Done. Here is the site-wide picture first.",
     "table_intro": "Bounce rate per landing page. Start with the **red rows**.\nClick a row to see the diagnosis and what to do about that page.",
-    "pick_row": "Click a row you care about, or change the conditions and run it again.",
     "detail_head": "Looking at **{$selected_title}**.\nURL: [{$selected_url}]({$selected_url})",
     "next": "What would you like to do next?",
     "no_data": "There is no visit data for this period.\nPlease try a different period.",

@@ -19,12 +19,19 @@
  *   1. manifest.json の構造（E_SCHEMA_*）と参照の整合（E_REF_*）
  *        ＝goto の飛び先・未宣言の変数・データ源/表/グラフの参照・計算式の文法・
  *          テンプレートの書き間違い・新しい書き方に要る min_core_version の宣言
+ *          （仕様 2.25.1 からの製品＝読まずに既存の列を上書きする行の変換
+ *            E_REF_COLUMN_OVERWRITE／2.25.2 から＝値が必ず消える変数名の衝突
+ *            E_REF_VAR_COLLISION も。判定は製品側＝このファイルは呼ぶだけ）
  *   2. 翻訳（lang/*.json）＝`t:` キーの欠落・翻訳文の中のテンプレートの書き間違い
  *   3. パッケージ構成（E_PKG_*）＝許可外のファイル・スタブ PHP の形・アイコンの形式
  *   4. ZIP を入れるときの確かめ（QAHM_Assistant_Guard）＝PHP のヘッダーの Update URI・
  *      Version と manifest の version の一致 ほか。製品がこの確かめを持つ世代のときだけ
  *      製品のコードで判定する（通らない物は、その製品には入らない＝INVALID）。
- *      持たない世代の製品では、Update URI の抜けと Version の食い違いを注意として出す。
+ *      持たない世代の製品では、確かめの条件のうち Update URI（無い・https でない・
+ *      wordpress.org のアドレス）・Version の食い違い・入れられないファイル・名前の形を
+ *      注意として出す（判定は VALID のまま。条件は製品の class-qahm-assistant-guard.php と同じ）。
+ *   5. 製品の検証エンジンが返す注意（warnings。例 W_REF_VAR_NEVER_SET）＝VALID／INVALID の
+ *      判定は変えず、`!` の注意として出す（注意を返さない世代の製品では出ない）。
  * 見ないもの:
  *   QAL の中身（材料名・列名・集計の意味）。VALID は「壊れていない」であって
  *   「正しい」ではない（数字が正しいかは実データで確かめる）。
@@ -205,11 +212,74 @@ if ( $has_guard ) {
 		$notes[]   = 'ZIP を入れるときの確かめを動かせませんでした（' . $e->getMessage() . '）。この製品に入るかは、実際に入れて確かめてください。';
 	}
 } else {
+	// 確かめを持たない製品＝判定は変えず、新しい製品で止まる形を注意として出す。
+	// 条件は製品の class-qahm-assistant-guard.php（SLUG_RE・LANG_RE・top_files・read_headers・
+	// is_allowed_update_uri）と同じ。確かめを持つ製品では、製品のコードそのものが判定する（上の分岐）。
 	$stub_head = (string) @file_get_contents( $assistant_dir . '/' . $slug . '.php', false, null, 0, 8192 );
 	$manifest  = json_decode( $json, true );
-	if ( '' !== $stub_head && ! preg_match( '/^[ \t\/*#@]*Update URI:[ \t]*https:\/\/\S/mi', $stub_head ) ) {
-		$notes[] = 'PHP のヘッダーに Update URI の行がありません。この製品には入りますが、新しい製品では ZIP のアップロードが途中で止まります（足す行＝ * Update URI: https://example.com/' . $slug . '）。';
+
+	// 名前の形（qa-assistant- のあとに英小文字・数字・- を 1〜51 字＝全体で 64 字まで）。
+	if ( 1 !== preg_match( '/\Aqa-assistant-[a-z0-9-]{1,51}\z/', $slug ) ) {
+		$notes[] = 'アシスタントの名前（フォルダ名）「' . $slug . '」は、新しい製品では使えない形です＝qa-assistant- で始まり、英小文字・数字・- だけで全体 64 字まで。この製品には入りますが、新しい製品では ZIP のアップロードが途中で止まります。';
 	}
+
+	// 入れられないファイル（置けるのは <名前>.php・manifest.json・icon.png・lang/ の 2 文字の言語の .json だけ）。
+	$bad_files = array();
+	$top_list  = @scandir( $assistant_dir );
+	if ( false !== $top_list ) {
+		foreach ( array_diff( $top_list, array( '.', '..' ) ) as $name ) {
+			$path = $assistant_dir . '/' . $name;
+			if ( is_link( $path ) ) {
+				$bad_files[] = $name;
+				continue;
+			}
+			if ( 'lang' === $name && is_dir( $path ) ) {
+				$lang_list = @scandir( $path );
+				$langs     = ( false === $lang_list ) ? array() : array_diff( $lang_list, array( '.', '..' ) );
+				if ( empty( $langs ) ) {
+					$bad_files[] = 'lang/';
+				}
+				foreach ( $langs as $lang ) {
+					$lp = $path . '/' . $lang;
+					if ( 1 !== preg_match( '/\A[a-z]{2}\.json\z/', $lang ) || is_link( $lp ) || ! is_file( $lp ) ) {
+						$bad_files[] = 'lang/' . $lang;
+					}
+				}
+				continue;
+			}
+			if ( ! in_array( $name, array( $slug . '.php', 'manifest.json', 'icon.png' ), true ) || ! is_file( $path ) ) {
+				$bad_files[] = $name;
+			}
+		}
+	}
+	if ( ! empty( $bad_files ) ) {
+		$notes[] = '新しい製品では入れられないファイルがあります＝' . implode( '・', $bad_files ) . '。置けるのは ' . $slug . '.php・manifest.json・icon.png・lang/ の 2 文字の言語の .json（ja.json・en.json など）だけです。この製品には入りますが、新しい製品では ZIP のアップロードが途中で止まります。';
+	}
+
+	// Update URI（WordPress と同じ読み方＝先頭 8 KB・同じ正規表現・同じ後始末）。
+	$update_uri = '';
+	if ( preg_match( '/^(?:[ \t]*<\?php)?[ \t\/*#@]*Update URI:(.*)$/mi', str_replace( "\r", "\n", $stub_head ), $m ) && $m[1] ) {
+		$update_uri = trim( preg_replace( '/\s*(?:\*\/|\?>).*/', '', $m[1] ) );
+	}
+	if ( '' !== $stub_head && '' === $update_uri ) {
+		$notes[] = 'PHP のヘッダーに Update URI の行がありません。この製品には入りますが、新しい製品では ZIP のアップロードが途中で止まります（足す行＝ * Update URI: https://example.com/' . $slug . '）。';
+	} elseif ( '' !== $update_uri ) {
+		$uri_scheme = parse_url( $update_uri, PHP_URL_SCHEME );
+		$uri_host   = parse_url( $update_uri, PHP_URL_HOST );
+		$uri_ok     = is_string( $uri_scheme ) && 'https' === strtolower( $uri_scheme ) && is_string( $uri_host ) && '' !== $uri_host;
+		if ( $uri_ok ) {
+			$uri_host = strtolower( rtrim( $uri_host, '.' ) );
+			foreach ( array( 'wordpress.org', 'w.org' ) as $wporg ) {
+				if ( $wporg === $uri_host || substr( $uri_host, -strlen( '.' . $wporg ) ) === '.' . $wporg ) {
+					$uri_ok = false;
+				}
+			}
+		}
+		if ( ! $uri_ok ) {
+			$notes[] = 'PHP のヘッダーの Update URI（' . $update_uri . '）は、新しい製品では使えません＝https で始まる、wordpress.org 以外のアドレスにします。この製品には入りますが、新しい製品では ZIP のアップロードが途中で止まります（直す行＝ * Update URI: https://example.com/' . $slug . '）。';
+		}
+	}
+
 	if ( isset( $manifest['version'] ) && preg_match( '/^[ \t\/*#@]*Version:[ \t]*(\S+)/mi', $stub_head, $m ) && $m[1] !== $manifest['version'] ) {
 		$notes[] = 'PHP のヘッダーの Version（' . $m[1] . '）と manifest.json の version（' . $manifest['version'] . '）が違います。この製品には入りますが、新しい製品では ZIP のアップロードが途中で止まります。';
 	}
@@ -243,6 +313,19 @@ if ( ! empty( $res['unverified'] ) ) {
 $errors     = ( isset( $res['errors'] ) && is_array( $res['errors'] ) ) ? $res['errors'] : array();
 $pkg_errors = ( null !== $pkg && isset( $pkg['errors'] ) && is_array( $pkg['errors'] ) ) ? $pkg['errors'] : array();
 $all_ok     = ! empty( $res['valid'] ) && ( null === $pkg || ! empty( $pkg['valid'] ) ) && empty( $guard_errors );
+
+// 5. 製品の検証エンジンが返す注意（warnings）。判定（$all_ok）には入れず、`!` の注意として出す。
+$warnings = ( isset( $res['warnings'] ) && is_array( $res['warnings'] ) ) ? $res['warnings'] : array();
+foreach ( $warnings as $w ) {
+	$w_code = isset( $w['code'] ) ? $w['code'] : '(no code)';
+	$w_path = isset( $w['path'] ) && '' !== $w['path'] ? $w['path'] : '(root)';
+	$w_msg  = isset( $w['message'] ) ? $w['message'] : '';
+	$w_note = '製品の検証エンジンの注意（VALID／INVALID の判定は変わりません）＝[' . $w_code . '] ' . $w_path . "\n    " . $w_msg;
+	if ( ! empty( $w['did_you_mean'] ) ) {
+		$w_note .= "\n    did you mean: " . $w['did_you_mean'];
+	}
+	$notes[] = $w_note;
+}
 
 function print_error( $e, $kind ) {
 	$code = isset( $e['code'] ) ? $e['code'] : '(no code)';
