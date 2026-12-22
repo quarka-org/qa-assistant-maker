@@ -162,6 +162,8 @@ th, td{line-height:1.7}
         <li>AI は見本をまねて書き、<strong>検証プログラムで自己採点</strong>し、合格（VALID）になるまで直してから完成を報告します。</li>
         <li>できたフォルダを WordPress の<strong>プラグイン置き場</strong>に入れて有効化すると、「AIアシスタント」画面に現れます。</li>
       </ul>
+
+      <p class="note">作ったアシスタントの中身は、製品の安全の確かめの対象外です。使うかどうかは各自の判断でお願いします。</p>
     </section>
 
     <section id="map" style="--c:#2f6f52">
@@ -251,7 +253,14 @@ th, td{line-height:1.7}
         <li><strong>② 数字が全部ゼロ／表が空</strong> → その期間・そのサイトにデータが無いか、集計の指定が噛み合っていない可能性。AI に「期間を変えて試して。それでも0なら集計の指定を実コードで確認して」と伝えてください。<span class="sub">それでも空のままなら「データ同士の突き合わせ（join）のキーが数字の ID になっているか、絞り込みの条件が実際に効いているか、実コードで確認して」と伝えてください（名前で突き合わせると1件も一致しない仕組み上の落とし穴があります）。</span></li>
         <li><strong>③ 文字が「t:xxx」のように出る</strong> → 翻訳の書き漏れです。AI に「日本語と英語、両方の翻訳が揃っているか確認して」と伝えてください。</li>
       </ul>
-      <p style="margin-top:12px"><strong>ZIP を入れようとして「Update URI」と書かれた文で止まったとき</strong>は、アシスタントの PHP に <code>Update URI</code> の行がありません（新しい製品では、この行が無いと入れられません）。AI に「PHP のヘッダーに Update URI の行を足して。値は https://example.com/（アシスタントのフォルダ名）、Version は manifest.json の version と同じにして。名前は変えないで」と伝えてください。すでに入っているアシスタントは、そのまま動きます。</p>
+      <p style="margin-top:12px"><strong>前に作ったアシスタントが ZIP のアップロードの途中で止まったとき</strong>は、新しい製品の形の確かめに合っていません（すでに入っているアシスタントは、そのまま動きます）。文は画面の言語と製品の版によって、英語か日本語で出ます。出た文の目印で、AI への頼み方を選んでください。</p>
+      <table>
+        <tr><th>何が起きたか</th><th>英語の文の目印</th><th>日本語の文の目印</th><th>AI への頼み方</th></tr>
+        <tr><td>PHP のヘッダーに Update URI の行が無い</td><td><code>Update URI header</code></td><td>「Update URI の行が必要です」</td><td>「PHP のヘッダーに Update URI の行を足して。値は https://example.com/（アシスタントのフォルダ名）、Version は manifest.json の version と同じにして。名前は変えないで」</td></tr>
+        <tr><td>PHP の Version と manifest.json の version が違う</td><td><code>the same as the Version header</code></td><td>「Version と同じにしてください」</td><td>「PHP のヘッダーの Version と manifest.json の version を同じ値にそろえて。名前は変えないで」</td></tr>
+        <tr><td>入れられないファイルがある</td><td><code>a file that is not allowed</code></td><td>「入れられないファイルが含まれています」</td><td>「文に出たファイルをフォルダから外して。中に置くのは PHP・manifest.json・icon.png・lang/ja.json・lang/en.json だけにして。名前は変えないで」</td></tr>
+        <tr><td>フォルダ名か ZIP の形が違う</td><td><code>folder name is not allowed</code>・<code>exactly one top folder</code></td><td>「フォルダー名が使えない形です」・「同じ名前のフォルダー 1 つ」</td><td>「フォルダごと 1 つの ZIP にして（開くと名前のフォルダが 1 つだけ出る形）。名前が qa-assistant- で始まり英小文字・数字・- だけで 64 字までになっていなければ、その形に直して」（名前を変えると、別のアシスタントとして入ります）</td></tr>
+      </table>
       <p style="margin-top:12px;font-size:13px;color:var(--muted)">どれも「AI に何と言えばいいか」の形にしてあります。原因の特定は AI 側が実コードを読んで行います。</p>
 
       <p style="margin-top:12px"><strong>検証プログラムが「検証エンジンが壊れています」と言ったとき</strong>は、製品のコードを置き直してください（ZIP を展開し直す／サイトのフォルダを複製し直す）。そのうえで、もう一度お試しください。<span style="color:var(--muted)">（ZIP が壊れていると、検証が「合格」と誤って言ってしまうことがあるため、その状態を検知して止めるようにしています。）</span></p>
