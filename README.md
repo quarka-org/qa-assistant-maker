@@ -1,8 +1,8 @@
 # QA Assistant Maker
 
-> **ブランチの見方**＝`main` は配布されている QA Assistants／QA ZERO に合わせた内容。次の版で入る機能の記述は `next` ブランチにあり、その版の配布と同時に `main` へ取り込みます。
-
 QA Assistants / QA ZERO 用のアシスタントプラグインを **AI で生成する**ためのツールです。
+
+**ブランチの見方**＝main は正式版、next はアーリーアクセス版に合わせた内容。正式版が出たときに next を main へ取り込みます。
 
 仕様書の写しは持たず、AI は**製品のコードそのもの**を読んで書きます。人が維持するのは `AGENTS.md`（AI 向けの指示書）と `guide.html`（人向けの説明）の2ページだけです。
 
@@ -14,7 +14,9 @@ QA Assistants / QA ZERO 用のアシスタントプラグインを **AI で生�
 | **製品のコード** | AI が読む正本。検証もこの中の検証エンジンで動きます | **サイトに入れてある版と同じもの**を使います。配布 ZIP を展開したフォルダ（`qa-heatmap-analytics/` か `qa-zero/`）、または自分のサイトに入れてあるプラグインのフォルダのコピー |
 | **PHP 7.4 以上** | 検証コマンド `validate.php` を動かす | **AI が検証コマンドを打つ場所に要ります**。手元の PC で AI を動かすなら PC に。Web 上の AI（Claude Code の Web 版や ChatGPT）なら AI 側にあるので、手元には不要 |
 
-**動作確認した製品の版**＝この Maker は **QA Assistants 5.3.0.0** で確認しています（2026-09）。製品の版が変わったときは、`AGENTS.md` の中の、版を名指しした注記（「◯◯ から」）を確認してください。
+**動作確認した製品の版**＝この Maker（main）は **QA ZERO 3.3.0.0**・**QA Assistants 5.3.0.3** で確認しています（2026-12）。製品の版が変わったときは、`AGENTS.md` の中の「QA ZERO 3.3.0.0 から」などの注記を確認してください。
+
+WordPress.org の **QA Assistants 5.3.0.3** では、見本の `qa-assistant-monthly-compare` と `qa-assistant-report-sample` は使えません（検証で INVALID になります）。`AGENTS.md` の版の表で 2.16.0 より上の書き方も同じです。使える書き方は、製品のコードの `qahm-const.php` にある `QAHM_ASSISTANT_SPEC_VERSION` の版までです。
 
 ## 使い方
 
@@ -27,7 +29,7 @@ QA Assistants / QA ZERO 用のアシスタントプラグインを **AI で生�
 qa-assistant-maker/
 ├── AGENTS.md                 指示書（AI が読む）
 ├── validate.php              検証プログラム
-├── examples/                 見本4本
+├── examples/                 見本6本
 ├── qa-heatmap-analytics/     ← 2 で置く製品のコード（サイトと同じ版）
 └── qa-assistant-{name}-{rand}/  ← AI がここに作る（{rand}＝ランダム6文字）
 ```
@@ -60,7 +62,10 @@ qa-assistant-maker/
 ### 仕上げ（どちらの AI でも共通）
 
 1. **WordPress に入れる**＝`qa-assistant-{name}-{rand}/` を `wp-content/plugins/` に置いて有効化する（ZIP のまま「プラグインのアップロード」でも可）。「AI アシスタント」画面にカードとして現れます。
+   - ZIP の形＝開くと名前のフォルダ（`qa-assistant-{name}-{rand}/`）が 1 つだけ。中身だけを固めない。
 2. **実データで数字を見る**＝VALID は「壊れていない」であって「数字が正しい」ではありません。管理画面の数字と桁が合っているか、期間を広げて数字が減らないかを見てください。おかしければ AI に「この数字が管理画面と合わない。材料の選び方を実コードで確認して」と伝えます。
+
+作ったアシスタントの中身は、製品の安全の確かめの対象外です。使うかどうかは各自の判断でお願いします。
 
 人向けの詳しい説明（渡すもの・正本マップ・「VALID」の意味・動かないときの3チェック）は **[guide.html](./guide.html)** を参照してください。
 
@@ -74,7 +79,7 @@ qa-assistant-maker/
 ├── validate.php           検証ラッパー（製品のコードに入っている検証エンジンを呼ぶだけの glue＝構造・参照の整合・翻訳・パッケージ構成・ZIP を入れるときの確かめを全部呼ぶ）
 ├── assets/
 │   └── default-icon.png   デフォルトアイコン
-└── examples/              動く見本4本（qa-assistant-sample / qa-assistant-form-sample / qa-assistant-hitokoto / qa-assistant-lp-bounce）
+└── examples/              動く見本6本（qa-assistant-sample / qa-assistant-form-sample / qa-assistant-hitokoto / qa-assistant-lp-bounce / qa-assistant-monthly-compare / qa-assistant-report-sample）
 ```
 
 - **仕様の説明書はこのリポジトリにありません。** schema・データ材料の一覧（semantics 宣言つき）・QAL 文法・動作コードは、すべて**製品のコードの中の実物**を読みます（`AGENTS.md` がパスを案内します）。
@@ -93,11 +98,14 @@ qa-assistant-maker/
 
 ## 前に作ったアシスタントが入らないとき
 
-ZIP のアップロードが「Update URI」と書かれた文で止まったら、アシスタントの PHP のヘッダーに `Update URI` の行がありません。新しい製品では、この行が無いアシスタントは入れられません（すでに入っている物は、そのまま動きます）。AI に次のように頼むと直ります。
+新しい製品は、ZIP のアップロードのときにアシスタントの形を確かめます。形が合わないと、途中で止まって文が出ます（すでに入っている物は、そのまま動きます）。文は画面の言語と製品の版によって、英語か日本語で出ます。出た文の目印で、下の表から AI への頼み方を選んでください。
 
-```
-このアシスタントの PHP のヘッダーに、Update URI の行を足してください。値は https://example.com/（アシスタントのフォルダ名） にしてください。Version は manifest.json の version と同じ値にそろえてください。名前は変えないでください。
-```
+| 何が起きたか | 英語の文の目印 | 日本語の文の目印 | AI への頼み方 |
+|---|---|---|---|
+| PHP のヘッダーに Update URI の行が無い | `Update URI header` | 「Update URI の行が必要です」 | このアシスタントの PHP のヘッダーに、Update URI の行を足してください。値は https://example.com/（アシスタントのフォルダ名） にしてください。Version は manifest.json の version と同じ値にそろえてください。名前は変えないでください。 |
+| PHP の Version と manifest.json の version が違う | `the same as the Version header` | 「Version と同じにしてください」 | PHP のヘッダーの Version と manifest.json の version を、同じ値にそろえてください。名前は変えないでください。 |
+| 入れられないファイルがある | `a file that is not allowed` | 「入れられないファイルが含まれています」 | アシスタントのフォルダから、文に出たファイルを外してください。中に置くのは PHP・manifest.json・icon.png・lang/ja.json・lang/en.json だけにしてください。名前は変えないでください。 |
+| フォルダ名か ZIP の形が違う | `folder name is not allowed`・`exactly one top folder` | 「フォルダー名が使えない形です」・「同じ名前のフォルダー 1 つ」 | アシスタントのフォルダを、フォルダごと 1 つの ZIP にしてください（開くと名前のフォルダが 1 つだけ出る形）。名前が qa-assistant- で始まり英小文字・数字・- だけで 64 字までになっていなければ、その形に直してください。（名前を変えると、別のアシスタントとして入ります） |
 
 ## 動作環境
 
